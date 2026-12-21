@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using DevIO.Business.Intefaces;
 using DevIO.Business.Models;
@@ -28,6 +29,15 @@ namespace DevIO.Data.Repository
         public async Task<IEnumerable<Produto>> ObterProdutosPorFornecedor(Guid fornecedorId)
         {
             return await Buscar(p => p.FornecedorId == fornecedorId);
+        }
+
+        public async Task<IEnumerable<Produto>> ObterProdutosFornecedoresPorNome(string nome, CancellationToken cancellationToken)
+        {
+            var termo = nome.ToLowerInvariant();
+
+            return await Db.Produtos.AsNoTracking().Include(p => p.Fornecedor)
+                .Where(p => p.Nome.ToLower().Contains(termo))
+                .OrderBy(p => p.Nome).ToListAsync(cancellationToken);
         }
     }
 }

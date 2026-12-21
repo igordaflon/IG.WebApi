@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using DevIO.Business.Models;
 
@@ -10,5 +11,6 @@ namespace DevIO.Business.Intefaces
         Task<IEnumerable<Produto>> ObterProdutosPorFornecedor(Guid fornecedorId);
         Task<IEnumerable<Produto>> ObterProdutosFornecedores();
         Task<Produto> ObterProdutoFornecedor(Guid id);
+        Task<IEnumerable<Produto>> ObterProdutosFornecedoresPorNome(string nome, CancellationToken cancellationToken);
     }
 }

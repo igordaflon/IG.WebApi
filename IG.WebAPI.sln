@@ -9,6 +9,10 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DevIO.Data", "src\DevIO.Dat
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DevIO.Api", "src\DevIO.Api\DevIO.Api.csproj", "{C0AA4EDD-26DC-41C8-A1ED-12A0ED19AAEF}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DevIO.Business.Tests", "tests\DevIO.Business.Tests\DevIO.Business.Tests.csproj", "{3B5E0A71-2C4D-4F6E-8A9B-0C1D2E3F4A51}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DevIO.Api.Tests", "tests\DevIO.Api.Tests\DevIO.Api.Tests.csproj", "{3B5E0A71-2C4D-4F6E-8A9B-0C1D2E3F4A52}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +31,14 @@ Global
 		{C0AA4EDD-26DC-41C8-A1ED-12A0ED19AAEF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C0AA4EDD-26DC-41C8-A1ED-12A0ED19AAEF}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C0AA4EDD-26DC-41C8-A1ED-12A0ED19AAEF}.Release|Any CPU.Build.0 = Release|Any CPU
+			{3B5E0A71-2C4D-4F6E-8A9B-0C1D2E3F4A51}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+			{3B5E0A71-2C4D-4F6E-8A9B-0C1D2E3F4A51}.Debug|Any CPU.Build.0 = Debug|Any CPU
+			{3B5E0A71-2C4D-4F6E-8A9B-0C1D2E3F4A51}.Release|Any CPU.ActiveCfg = Release|Any CPU
+			{3B5E0A71-2C4D-4F6E-8A9B-0C1D2E3F4A51}.Release|Any CPU.Build.0 = Release|Any CPU
+			{3B5E0A71-2C4D-4F6E-8A9B-0C1D2E3F4A52}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+			{3B5E0A71-2C4D-4F6E-8A9B-0C1D2E3F4A52}.Debug|Any CPU.Build.0 = Debug|Any CPU
+			{3B5E0A71-2C4D-4F6E-8A9B-0C1D2E3F4A52}.Release|Any CPU.ActiveCfg = Release|Any CPU
+			{3B5E0A71-2C4D-4F6E-8A9B-0C1D2E3F4A52}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
