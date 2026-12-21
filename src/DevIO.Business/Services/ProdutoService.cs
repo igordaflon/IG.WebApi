@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using DevIO.Business.Intefaces;
 using DevIO.Business.Models;
@@ -33,6 +36,19 @@ namespace DevIO.Business.Services
         public async Task Remover(Guid id)
         {
             await _produtoRepository.Remover(id);
+        }
+
+        public async Task<IEnumerable<Produto>> BuscarPorNome(string nome, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(nome))
+            {
+                Notificar("Informe o nome do produto para a busca");
+                return Enumerable.Empty<Produto>();
+            }
+
+            var termo = nome.Trim().ToLowerInvariant();
+
+            return await _produtoRepository.ObterProdutosFornecedoresPorNome(termo, cancellationToken);
         }
 
         public void Dispose()
