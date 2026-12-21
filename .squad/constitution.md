@@ -35,7 +35,6 @@ API ASP.NET Core para operações de cadastro e consulta de fornecedores, produt
 
 - Não edite migrations existentes; gere uma nova migration para mudanças no modelo de dados.
 - Não altere contratos HTTP públicos sem aprovação e planejamento de compatibilidade.
-- Não adicione pacotes ou dependências sem aprovação.
 - Não inclua segredos, credenciais ou dados sensíveis no repositório.
 
 ## Definição de pronto
