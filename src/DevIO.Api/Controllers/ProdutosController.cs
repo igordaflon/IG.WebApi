@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace DevIO.Api.Controllers
@@ -32,6 +33,16 @@ namespace DevIO.Api.Controllers
         public async Task<IEnumerable<ProdutoViewModel>> GetAll()
         {
             return mapper.Map<IEnumerable<ProdutoViewModel>>(await produtoRepository.ObterProdutosFornecedores());
+        }
+
+        [HttpGet("buscar")]
+        public async Task<ActionResult> Buscar(string nome, CancellationToken cancellationToken)
+        {
+            if (!ModelState.IsValid) return CustomResponse(ModelState);
+
+            var produtos = await produtoService.BuscarPorNome(nome, cancellationToken);
+
+            return CustomResponse(mapper.Map<IEnumerable<ProdutoViewModel>>(produtos));
         }
 
         [HttpGet("{id:guid}")]
