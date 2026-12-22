@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -143,17 +142,6 @@ namespace DevIO.Api.Controllers
             System.IO.File.WriteAllBytes(filePath, imageDataByteArray);
 
             return true;
-        }
-
-        private int LerInteiro(string valor, string nomeParametro, int valorPadrao)
-        {
-            if (valor == null) return valorPadrao;
-
-            if (int.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numero))
-                return numero;
-
-            ModelState.AddModelError(nomeParametro, $"O parâmetro {nomeParametro} deve ser um número inteiro");
-            return valorPadrao;
         }
 
         private async Task<ProdutoViewModel> ObterProduto(Guid id)

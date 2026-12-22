@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace DevIO.Api.Controllers
@@ -32,6 +33,39 @@ namespace DevIO.Api.Controllers
         {
             var fornecedor = mapper.Map<IEnumerable<FornecedorViewModel>>(await fornecedorRepository.ObterTodos());
             return fornecedor;
+        }
+
+        /// <summary>
+        /// Lista os fornecedores em páginas, ordenados por nome e depois por id.
+        /// </summary>
+        /// <remarks>
+        /// Parâmetros opcionais: page (padrão 1, mínimo 1) e pageSize (padrão 20, entre 1 e 100).
+        /// Valores fora da faixa ou não inteiros retornam 400. Página além da última retorna 200 com itens vazios.
+        /// Resposta 200: { "success": true, "data": { "itens": [...], "paginaAtual", "tamanhoPagina", "totalItens", "totalPaginas" } }.
+        /// O endpoint GET /api/Fornecedores continua retornando a lista completa, sem alteração.
+        /// </remarks>
+        [HttpGet("paginados")]
+        [ProducesResponseType(typeof(FornecedorPaginadoViewModel), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult> GetPaginado([FromQuery] string page, [FromQuery] string pageSize, CancellationToken cancellationToken)
+        {
+            var pagina = LerInteiro(page, nameof(page), PaginacaoParametros.PaginaPadrao);
+            var tamanhoPagina = LerInteiro(pageSize, nameof(pageSize), PaginacaoParametros.TamanhoPaginaPadrao);
+
+            if (!ModelState.IsValid) return CustomResponse(ModelState);
+
+            var resultado = await fornecedorService.ObterFornecedoresPaginados(pagina, tamanhoPagina, cancellationToken);
+
+            if (!OperacaoValida()) return CustomResponse();
+
+            return CustomResponse(new FornecedorPaginadoViewModel
+            {
+                Itens = mapper.Map<IEnumerable<FornecedorViewModel>>(resultado.Itens),
+                PaginaAtual = resultado.PaginaAtual,
+                TamanhoPagina = resultado.TamanhoPagina,
+                TotalItens = resultado.TotalItens,
+                TotalPaginas = resultado.TotalPaginas
+            });
         }
 
         [HttpGet("{id:guid}")]

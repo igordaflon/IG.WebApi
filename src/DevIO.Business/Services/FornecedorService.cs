@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using DevIO.Business.Intefaces;
 using DevIO.Business.Models;
@@ -73,6 +74,23 @@ namespace DevIO.Business.Services
 
             await _fornecedorRepository.Remover(id);
             return true;
+        }
+
+        public async Task<ResultadoPaginado<Fornecedor>> ObterFornecedoresPaginados(int page, int pageSize, CancellationToken cancellationToken)
+        {
+            var erro = PaginacaoParametros.ObterErro(page, pageSize);
+            if (erro != null)
+            {
+                Notificar(erro);
+                return new ResultadoPaginado<Fornecedor>(Enumerable.Empty<Fornecedor>(), page, pageSize, 0);
+            }
+
+            var parametros = new PaginacaoParametros(page, pageSize);
+
+            var itens = await _fornecedorRepository.ObterFornecedoresPaginados(parametros.Pular, parametros.PageSize, cancellationToken);
+            var totalItens = await _fornecedorRepository.ContarFornecedores(cancellationToken);
+
+            return new ResultadoPaginado<Fornecedor>(itens, parametros.Page, parametros.PageSize, totalItens);
         }
 
         public void Dispose()

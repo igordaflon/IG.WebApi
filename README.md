@@ -13,6 +13,42 @@ API completa na versão .NET 10.
 - Configuração: `AddHealthChecks()` em `ConfigureServices` e `MapHealthChecks("/health")` em `Configure` (`src/DevIO.Api/Startup.cs`). Não há configuração em `appsettings`.
 - Se checagens de dependências forem adicionadas no futuro, uma checagem `Unhealthy` responderá `503`. Essas checagens devem ficar em um endpoint separado, como `/health/ready`, em decisão própria.
 
+## Endpoints de fornecedores
+
+### Listar fornecedores (lista completa, sem alteração)
+
+`GET /api/Fornecedores`
+
+- Mantém o contrato atual: retorna a lista completa de fornecedores como array na raiz da resposta, sem paginação.
+- Nenhuma alteração de contrato foi feita neste endpoint. A mudança de formato depende de aprovação e plano de compatibilidade com os clientes existentes.
+
+### Listar fornecedores paginados
+
+`GET /api/Fornecedores/paginados?page={int}&pageSize={int}`
+
+- `page`: página solicitada, inteiro maior ou igual a 1. Padrão: `1`.
+- `pageSize`: quantidade de itens por página, inteiro entre 1 e 100. Padrão: `20`. Valores acima de 100 são rejeitados com `400`, não ajustados.
+- Ordenação fixa: por nome e, em caso de empate, por id. Assim, páginas consecutivas não repetem nem omitem fornecedores enquanto a base não muda.
+- Resposta `200`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "itens": [ ...fornecedores ],
+    "paginaAtual": 1,
+    "tamanhoPagina": 20,
+    "totalItens": 45,
+    "totalPaginas": 3
+  }
+}
+```
+
+- `totalPaginas` é `0` quando não há fornecedores. Página além da última retorna `200` com `itens` vazio e os metadados reais, sem `404`.
+- Resposta `400` para `page` ou `pageSize` não inteiros, vazios, fora da faixa ou com página grande demais: `{ "success": false, "errors": [ "O parâmetro pageSize deve estar entre 1 e 100" ] }`.
+- Não há filtros: todos os fornecedores são paginados. Os itens têm o mesmo formato de `GET /api/Fornecedores`.
+- Os metadados são calculados a partir da contagem feita no momento da requisição. Fornecedores criados ou removidos entre duas requisições podem alterar o total de itens e de páginas.
+
 ## Endpoints de produtos
 
 ### Buscar produtos por nome

@@ -3,6 +3,7 @@ using DevIO.Business.Notificacoes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Globalization;
 using System.Linq;
 
 namespace DevIO.Api.Controllers
@@ -59,6 +60,17 @@ namespace DevIO.Api.Controllers
         protected void NotificarErro(string mensagem)
         {
             notificador.Handle(new Notificacao(mensagem));
+        }
+
+        protected int LerInteiro(string valor, string nomeParametro, int valorPadrao)
+        {
+            if (valor == null) return valorPadrao;
+
+            if (int.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numero))
+                return numero;
+
+            ModelState.AddModelError(nomeParametro, $"O parâmetro {nomeParametro} deve ser um número inteiro");
+            return valorPadrao;
         }
     }
 }
