@@ -45,6 +45,7 @@ namespace DevIO.Api
                 c.SwaggerDoc("v1", new OpenApiInfo { Title = "DevIO.Api", Version = "v1" });
             });
 
+            services.AddHealthChecks();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
@@ -67,6 +68,9 @@ namespace DevIO.Api
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
+
+                // Verificação de disponibilidade da aplicação (sem autenticação e sem checagens de dependências).
+                endpoints.MapHealthChecks("/health").AllowAnonymous();
             });
         }
     }
