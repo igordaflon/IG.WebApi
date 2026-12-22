@@ -16,3 +16,37 @@ API completa na versão .NET 10.
 - Resposta `400`: `{ "success": false, "errors": [ "Informe o nome do produto para a busca" ] }` quando `nome` não é informado, é vazio ou contém apenas espaços.
 - Requer autenticação (herdada do `[Authorize]` de `ProdutosController`); sem autenticação, responde `401`.
 - Não há paginação: todos os produtos correspondentes são retornados.
+
+### Listar produtos (lista completa, sem alteração)
+
+`GET /api/produtos`
+
+- Mantém o contrato atual: retorna a lista completa de produtos como array na raiz da resposta, sem paginação.
+- Nenhuma alteração de contrato foi feita neste endpoint. A mudança de formato depende de aprovação e plano de compatibilidade com os clientes existentes.
+
+### Listar produtos paginados
+
+`GET /api/produtos/paginados?page={int}&pageSize={int}`
+
+- `page`: página solicitada, inteiro maior ou igual a 1. Padrão: `1`.
+- `pageSize`: quantidade de itens por página, inteiro entre 1 e 100. Padrão: `20`. Valores acima de 100 são rejeitados com `400`, não ajustados.
+- Ordenação fixa: por nome e, em caso de empate, por id. Assim, páginas consecutivas não repetem nem omitem produtos enquanto a base não muda.
+- Resposta `200`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "itens": [ ...produtos com nomeFornecedor ],
+    "paginaAtual": 1,
+    "tamanhoPagina": 20,
+    "totalItens": 45,
+    "totalPaginas": 3
+  }
+}
+```
+
+- `totalPaginas` é `0` quando não há produtos. Página além da última retorna `200` com `itens` vazio e os metadados reais, sem `404`.
+- Resposta `400` para `page` ou `pageSize` não inteiros, vazios, fora da faixa ou com página grande demais: `{ "success": false, "errors": [ "O parâmetro pageSize deve estar entre 1 e 100" ] }`.
+- Requer nenhuma autenticação (`AllowAnonymous`).
+- Os metadados são calculados a partir da contagem feita no momento da requisição. Produtos criados ou removidos entre duas requisições podem alterar o total de itens e de páginas.

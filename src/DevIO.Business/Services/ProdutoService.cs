@@ -51,6 +51,23 @@ namespace DevIO.Business.Services
             return await _produtoRepository.ObterProdutosFornecedoresPorNome(termo, cancellationToken);
         }
 
+        public async Task<ResultadoPaginado<Produto>> ObterProdutosPaginados(int page, int pageSize, CancellationToken cancellationToken)
+        {
+            var erro = PaginacaoParametros.ObterErro(page, pageSize);
+            if (erro != null)
+            {
+                Notificar(erro);
+                return new ResultadoPaginado<Produto>(Enumerable.Empty<Produto>(), page, pageSize, 0);
+            }
+
+            var parametros = new PaginacaoParametros(page, pageSize);
+
+            var itens = await _produtoRepository.ObterProdutosFornecedoresPaginados(parametros.Pular, parametros.PageSize, cancellationToken);
+            var totalItens = await _produtoRepository.ContarProdutos(cancellationToken);
+
+            return new ResultadoPaginado<Produto>(itens, parametros.Page, parametros.PageSize, totalItens);
+        }
+
         public void Dispose()
         {
             _produtoRepository?.Dispose();
