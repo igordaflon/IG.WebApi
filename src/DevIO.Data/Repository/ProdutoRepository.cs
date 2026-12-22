@@ -37,5 +37,18 @@ namespace DevIO.Data.Repository
                 .Where(p => p.Nome.ToLower().Contains(termo))
                 .OrderBy(p => p.Nome).ToListAsync(cancellationToken);
         }
+
+        public async Task<IEnumerable<Produto>> ObterProdutosFornecedoresPaginados(int pular, int tomar, CancellationToken cancellationToken)
+        {
+            return await Db.Produtos.AsNoTracking().Include(f => f.Fornecedor)
+                .OrderBy(p => p.Nome).ThenBy(p => p.Id)
+                .Skip(pular).Take(tomar)
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<int> ContarProdutos(CancellationToken cancellationToken)
+        {
+            return await Db.Produtos.CountAsync(cancellationToken);
+        }
     }
 }

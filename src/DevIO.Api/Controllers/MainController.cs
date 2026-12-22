@@ -39,10 +39,10 @@ namespace DevIO.Api.Controllers
             });
         }
 
-            protected ActionResult CustomResponse(ModelStateDictionary modelState)
+        protected ActionResult CustomResponse(ModelStateDictionary modelState)
         {
-            if(!modelState.IsValid) NotificarErroModelInvalida(modelState);
-            return CustomResponse(modelState);
+            if (!modelState.IsValid) NotificarErroModelInvalida(modelState);
+            return CustomResponse();
         }
 
         protected void NotificarErroModelInvalida(ModelStateDictionary modelState)

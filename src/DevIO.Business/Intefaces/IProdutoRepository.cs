@@ -12,5 +12,7 @@ namespace DevIO.Business.Intefaces
         Task<IEnumerable<Produto>> ObterProdutosFornecedores();
         Task<Produto> ObterProdutoFornecedor(Guid id);
         Task<IEnumerable<Produto>> ObterProdutosFornecedoresPorNome(string termo, CancellationToken cancellationToken);
+        Task<IEnumerable<Produto>> ObterProdutosFornecedoresPaginados(int pular, int tomar, CancellationToken cancellationToken);
+        Task<int> ContarProdutos(CancellationToken cancellationToken);
     }
 }

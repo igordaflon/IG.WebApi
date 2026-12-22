@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -33,6 +34,40 @@ namespace DevIO.Api.Controllers
         public async Task<IEnumerable<ProdutoViewModel>> GetAll()
         {
             return mapper.Map<IEnumerable<ProdutoViewModel>>(await produtoRepository.ObterProdutosFornecedores());
+        }
+
+        /// <summary>
+        /// Lista os produtos em páginas, ordenados por nome e depois por id.
+        /// </summary>
+        /// <remarks>
+        /// Parâmetros opcionais: page (padrão 1, mínimo 1) e pageSize (padrão 20, entre 1 e 100).
+        /// Valores fora da faixa ou não inteiros retornam 400. Página além da última retorna 200 com itens vazios.
+        /// Resposta 200: { "success": true, "data": { "itens": [...], "paginaAtual", "tamanhoPagina", "totalItens", "totalPaginas" } }.
+        /// O endpoint GET /api/produtos continua retornando a lista completa, sem alteração.
+        /// </remarks>
+        [AllowAnonymous]
+        [HttpGet("paginados")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult> GetPaginado([FromQuery] string page, [FromQuery] string pageSize, CancellationToken cancellationToken)
+        {
+            var pagina = LerInteiro(page, nameof(page), PaginacaoParametros.PaginaPadrao);
+            var tamanhoPagina = LerInteiro(pageSize, nameof(pageSize), PaginacaoParametros.TamanhoPaginaPadrao);
+
+            if (!ModelState.IsValid) return CustomResponse(ModelState);
+
+            var resultado = await produtoService.ObterProdutosPaginados(pagina, tamanhoPagina, cancellationToken);
+
+            if (!OperacaoValida()) return CustomResponse();
+
+            return CustomResponse(new ProdutoPaginadoViewModel
+            {
+                Itens = mapper.Map<IEnumerable<ProdutoViewModel>>(resultado.Itens),
+                PaginaAtual = resultado.PaginaAtual,
+                TamanhoPagina = resultado.TamanhoPagina,
+                TotalItens = resultado.TotalItens,
+                TotalPaginas = resultado.TotalPaginas
+            });
         }
 
         [HttpGet("buscar")]
@@ -108,6 +143,17 @@ namespace DevIO.Api.Controllers
             System.IO.File.WriteAllBytes(filePath, imageDataByteArray);
 
             return true;
+        }
+
+        private int LerInteiro(string valor, string nomeParametro, int valorPadrao)
+        {
+            if (valor == null) return valorPadrao;
+
+            if (int.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numero))
+                return numero;
+
+            ModelState.AddModelError(nomeParametro, $"O parâmetro {nomeParametro} deve ser um número inteiro");
+            return valorPadrao;
         }
 
         private async Task<ProdutoViewModel> ObterProduto(Guid id)
