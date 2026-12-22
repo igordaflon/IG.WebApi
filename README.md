@@ -2,6 +2,17 @@
 
 API completa na versão .NET 10.
 
+## Verificação de saúde
+
+`GET /health`
+
+- Verifica somente a disponibilidade da aplicação. Não consulta o SQL Server nem outras dependências externas.
+- Não exige autenticação nem autorização.
+- Resposta `200 OK` com `Content-Type: text/plain` e corpo `Healthy` quando a API está disponível.
+- A resposta não contém versão, ambiente, nomes de máquina, cadeias de conexão nem detalhes de exceções.
+- Configuração: `AddHealthChecks()` em `ConfigureServices` e `MapHealthChecks("/health")` em `Configure` (`src/DevIO.Api/Startup.cs`). Não há configuração em `appsettings`.
+- Se checagens de dependências forem adicionadas no futuro, uma checagem `Unhealthy` responderá `503`. Essas checagens devem ficar em um endpoint separado, como `/health/ready`, em decisão própria.
+
 ## Endpoints de produtos
 
 ### Buscar produtos por nome
