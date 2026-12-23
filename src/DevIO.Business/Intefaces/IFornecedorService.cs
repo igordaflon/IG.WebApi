@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 using DevIO.Business.Models;
 
@@ -11,5 +12,7 @@ namespace DevIO.Business.Intefaces
         Task<bool> Remover(Guid id);
 
         Task AtualizarEndereco(Endereco endereco);
+
+        Task<ResultadoPaginado<Fornecedor>> ObterFornecedoresPaginados(int page, int pageSize, CancellationToken cancellationToken);
     }
 }

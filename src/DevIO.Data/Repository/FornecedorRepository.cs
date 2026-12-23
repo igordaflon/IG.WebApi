@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using DevIO.Business.Intefaces;
 using DevIO.Business.Models;
@@ -26,6 +29,19 @@ namespace DevIO.Data.Repository
                 .Include(c => c.Produtos)
                 .Include(c => c.Endereco)
                 .FirstOrDefaultAsync(c => c.Id == id);
+        }
+
+        public async Task<IEnumerable<Fornecedor>> ObterFornecedoresPaginados(int pular, int tomar, CancellationToken cancellationToken)
+        {
+            return await Db.Fornecedores.AsNoTracking()
+                .OrderBy(f => f.Nome).ThenBy(f => f.Id)
+                .Skip(pular).Take(tomar)
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<int> ContarFornecedores(CancellationToken cancellationToken)
+        {
+            return await Db.Fornecedores.CountAsync(cancellationToken);
         }
     }
 }
