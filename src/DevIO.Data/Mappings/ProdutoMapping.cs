@@ -14,6 +14,14 @@ namespace DevIO.Data.Mappings
                 .IsRequired()
                 .HasColumnType("varchar(200)");
 
+            builder.Property(p => p.Sku)
+                .IsRequired()
+                .HasColumnType("nvarchar(50)");
+
+            builder.HasIndex(p => new { p.FornecedorId, p.Sku })
+                .IsUnique()
+                .HasDatabaseName("IX_Produtos_FornecedorId_Sku");
+
             builder.Property(p => p.Descricao)
                 .IsRequired()
                 .HasColumnType("varchar(1000)");

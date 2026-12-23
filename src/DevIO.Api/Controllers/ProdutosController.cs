@@ -104,7 +104,12 @@ namespace DevIO.Api.Controllers
             }
 
             produtoViewModel.Imagem = imagemNome;
-            await produtoService.Adicionar(mapper.Map<Produto>(produtoViewModel));
+
+            var produto = mapper.Map<Produto>(produtoViewModel);
+            await produtoService.Adicionar(produto);
+
+            // Devolve o SKU normalizado, que é o valor gravado.
+            produtoViewModel.Sku = produto.Sku;
 
             return CustomResponse(produtoViewModel);
         }

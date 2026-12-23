@@ -5,12 +5,16 @@ using System.Threading;
 using System.Threading.Tasks;
 using DevIO.Business.Intefaces;
 using DevIO.Business.Models;
+using DevIO.Business.Models.Exceptions;
 using DevIO.Business.Models.Validations;
 
 namespace DevIO.Business.Services
 {
     public class ProdutoService : BaseService, IProdutoService
     {
+        private const string MensagemSkuDuplicado = "Já existe um produto com este SKU para o fornecedor";
+        private const string MensagemFornecedorNaoAlteravel = "O fornecedor de um produto existente não pode ser alterado";
+
         private readonly IProdutoRepository _produtoRepository;
 
         public ProdutoService(IProdutoRepository produtoRepository,
@@ -21,16 +25,55 @@ namespace DevIO.Business.Services
 
         public async Task Adicionar(Produto produto)
         {
+            produto.Sku = SkuNormalizador.Normalizar(produto.Sku);
+
             if (!ExecutarValidacao(new ProdutoValidation(), produto)) return;
 
-            await _produtoRepository.Adicionar(produto);
+            if (await SkuJaExisteNoFornecedor(produto.FornecedorId, produto.Sku, null)) return;
+
+            try
+            {
+                await _produtoRepository.Adicionar(produto);
+            }
+            catch (ProdutoSkuDuplicadoException)
+            {
+                Notificar(MensagemSkuDuplicado);
+            }
         }
 
         public async Task Atualizar(Produto produto)
         {
+            produto.Sku = SkuNormalizador.Normalizar(produto.Sku);
+
             if (!ExecutarValidacao(new ProdutoValidation(), produto)) return;
 
-            await _produtoRepository.Atualizar(produto);
+            var fornecedorIdPersistido = await _produtoRepository.ObterFornecedorIdDoProduto(produto.Id, CancellationToken.None);
+
+            if (fornecedorIdPersistido.HasValue && fornecedorIdPersistido.Value != produto.FornecedorId)
+            {
+                Notificar(MensagemFornecedorNaoAlteravel);
+                return;
+            }
+
+            if (await SkuJaExisteNoFornecedor(produto.FornecedorId, produto.Sku, produto.Id)) return;
+
+            try
+            {
+                await _produtoRepository.Atualizar(produto);
+            }
+            catch (ProdutoSkuDuplicadoException)
+            {
+                Notificar(MensagemSkuDuplicado);
+            }
+        }
+
+        private async Task<bool> SkuJaExisteNoFornecedor(Guid fornecedorId, string sku, Guid? produtoIdIgnorado)
+        {
+            var existe = await _produtoRepository.ExisteSkuNoFornecedor(fornecedorId, sku, produtoIdIgnorado, CancellationToken.None);
+
+            if (existe) Notificar(MensagemSkuDuplicado);
+
+            return existe;
         }
 
         public async Task Remover(Guid id)
