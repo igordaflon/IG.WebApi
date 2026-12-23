@@ -115,12 +115,20 @@ namespace DevIO.Data.Migrations
                         .IsRequired()
                         .HasColumnType("varchar(200)");
 
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<decimal>("Valor")
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("FornecedorId");
+
+                    b.HasIndex("FornecedorId", "Sku")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Produtos_FornecedorId_Sku");
 
                     b.ToTable("Produtos");
                 });

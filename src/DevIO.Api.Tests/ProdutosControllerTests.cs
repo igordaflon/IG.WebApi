@@ -107,6 +107,9 @@ namespace DevIO.Api.Tests
 
             public Task<int> ContarProdutos(CancellationToken cancellationToken) => Task.FromResult(TotalItens);
 
+            public Task<bool> ExisteSkuNoFornecedor(Guid fornecedorId, string sku, Guid? produtoIdIgnorado, CancellationToken cancellationToken) => throw new NotImplementedException();
+            public Task<Guid?> ObterFornecedorIdDoProduto(Guid id, CancellationToken cancellationToken) => throw new NotImplementedException();
+
             public Task<IEnumerable<Produto>> ObterProdutosPorFornecedor(Guid fornecedorId) => throw new NotImplementedException();
             public Task<IEnumerable<Produto>> ObterProdutosFornecedores() => throw new NotImplementedException();
             public Task<Produto> ObterProdutoFornecedor(Guid id) => throw new NotImplementedException();

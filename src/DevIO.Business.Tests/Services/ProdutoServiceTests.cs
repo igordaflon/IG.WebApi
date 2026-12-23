@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DevIO.Business.Intefaces;
 using DevIO.Business.Models;
+using DevIO.Business.Models.Exceptions;
 using DevIO.Business.Notificacoes;
 using DevIO.Business.Services;
 using Xunit;
@@ -239,8 +240,265 @@ namespace DevIO.Business.Tests.Services
             Assert.Equal(cts.Token, repositorio.UltimoCancellationTokenContagem);
         }
 
+        [Fact]
+        public async Task Adicionar_SkuValido_GravaComSkuNormalizadoSemNotificacao()
+        {
+            var repositorio = new ProdutoRepositoryFalso();
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            await servico.Adicionar(CriarProduto(Guid.NewGuid(), "  abc   01  "));
+
+            Assert.False(notificador.TemNotificacao());
+            Assert.Equal("ABC 01", Assert.Single(repositorio.Produtos).Sku);
+            Assert.Equal(1, repositorio.TotalGravacoes);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task Adicionar_SkuAusenteOuSoComEspacos_NotificaSkuObrigatorioSemGravar(string sku)
+        {
+            var repositorio = new ProdutoRepositoryFalso();
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            await servico.Adicionar(CriarProduto(Guid.NewGuid(), sku));
+
+            Assert.Equal("O campo Sku precisa ser fornecido", Assert.Single(notificador.ObterNotificacoes()).Mensagem);
+            Assert.Empty(repositorio.Produtos);
+            Assert.Equal(0, repositorio.TotalGravacoes);
+        }
+
+        [Fact]
+        public async Task Adicionar_SkuCom51CaracteresAposNormalizacao_NotificaSemGravar()
+        {
+            var repositorio = new ProdutoRepositoryFalso();
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            await servico.Adicionar(CriarProduto(Guid.NewGuid(), new string('A', 51)));
+
+            Assert.True(notificador.TemNotificacao());
+            Assert.Empty(repositorio.Produtos);
+            Assert.Equal(0, repositorio.TotalGravacoes);
+        }
+
+        [Fact]
+        public async Task Adicionar_SkuDe50CaracteresComEspacosNasPontas_EAceitoAposNormalizacao()
+        {
+            var repositorio = new ProdutoRepositoryFalso();
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            await servico.Adicionar(CriarProduto(Guid.NewGuid(), "  " + new string('A', 50) + "  "));
+
+            Assert.False(notificador.TemNotificacao());
+            Assert.Equal(new string('A', 50), Assert.Single(repositorio.Produtos).Sku);
+        }
+
+        [Theory]
+        [InlineData("ABC-01", "abc-01")]
+        [InlineData("ABC-01", "  ABC-01  ")]
+        [InlineData("ABC 01", "  abc   01  ")]
+        public async Task Adicionar_SkuJaUsadoNoMesmoFornecedorAposNormalizacao_NotificaDuplicidadeSemGravar(string skuGravado, string skuNovo)
+        {
+            var fornecedorId = Guid.NewGuid();
+            var repositorio = new ProdutoRepositoryFalso();
+            repositorio.Produtos.Add(CriarProduto(fornecedorId, skuGravado));
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            await servico.Adicionar(CriarProduto(fornecedorId, skuNovo));
+
+            Assert.Equal(MensagemSkuDuplicado, Assert.Single(notificador.ObterNotificacoes()).Mensagem);
+            Assert.Single(repositorio.Produtos);
+            Assert.Equal(0, repositorio.TotalGravacoes);
+        }
+
+        [Fact]
+        public async Task Adicionar_MesmoSkuDeOutroFornecedor_EAceitoSemNotificacao()
+        {
+            var repositorio = new ProdutoRepositoryFalso();
+            repositorio.Produtos.Add(CriarProduto(Guid.NewGuid(), "ABC-01"));
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            await servico.Adicionar(CriarProduto(Guid.NewGuid(), "ABC-01"));
+
+            Assert.False(notificador.TemNotificacao());
+            Assert.Equal(2, repositorio.Produtos.Count);
+        }
+
+        [Fact]
+        public async Task Adicionar_ViolacaoDoIndiceNaGravacaoConcorrente_NotificaDuplicidadeSemLancarExcecao()
+        {
+            var repositorio = new ProdutoRepositoryFalso { ExcecaoAoGravar = new ProdutoSkuDuplicadoException() };
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            await servico.Adicionar(CriarProduto(Guid.NewGuid(), "ABC-01"));
+
+            Assert.Equal(MensagemSkuDuplicado, Assert.Single(notificador.ObterNotificacoes()).Mensagem);
+        }
+
+        [Fact]
+        public async Task Atualizar_MantendoProprioSku_EAceito()
+        {
+            var fornecedorId = Guid.NewGuid();
+            var existente = CriarProduto(fornecedorId, "ABC-01");
+            var repositorio = new ProdutoRepositoryFalso();
+            repositorio.Produtos.Add(existente);
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            var alterado = CriarProduto(fornecedorId, "abc-01", "Cafe Longo");
+            alterado.Id = existente.Id;
+            await servico.Atualizar(alterado);
+
+            Assert.False(notificador.TemNotificacao());
+            Assert.Equal(1, repositorio.TotalGravacoes);
+            Assert.Equal("Cafe Longo", Assert.Single(repositorio.Produtos).Nome);
+        }
+
+        [Fact]
+        public async Task Atualizar_ComSkuDeOutroProdutoDoMesmoFornecedor_NotificaDuplicidadeSemGravar()
+        {
+            var fornecedorId = Guid.NewGuid();
+            var outro = CriarProduto(fornecedorId, "ABC-01");
+            var existente = CriarProduto(fornecedorId, "XYZ-02");
+            var repositorio = new ProdutoRepositoryFalso();
+            repositorio.Produtos.Add(outro);
+            repositorio.Produtos.Add(existente);
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            var alterado = CriarProduto(fornecedorId, "abc-01");
+            alterado.Id = existente.Id;
+            await servico.Atualizar(alterado);
+
+            Assert.Equal(MensagemSkuDuplicado, Assert.Single(notificador.ObterNotificacoes()).Mensagem);
+            Assert.Equal(0, repositorio.TotalGravacoes);
+            Assert.Equal("XYZ-02", repositorio.Produtos.Single(p => p.Id == existente.Id).Sku);
+        }
+
+        [Fact]
+        public async Task Atualizar_ComSkuDeProdutoDeOutroFornecedor_EAceito()
+        {
+            var fornecedor1 = Guid.NewGuid();
+            var fornecedor2 = Guid.NewGuid();
+            var existente = CriarProduto(fornecedor1, "XYZ-02");
+            var repositorio = new ProdutoRepositoryFalso();
+            repositorio.Produtos.Add(existente);
+            repositorio.Produtos.Add(CriarProduto(fornecedor2, "ABC-01"));
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            var alterado = CriarProduto(fornecedor1, "ABC-01");
+            alterado.Id = existente.Id;
+            await servico.Atualizar(alterado);
+
+            Assert.False(notificador.TemNotificacao());
+            Assert.Equal(1, repositorio.TotalGravacoes);
+        }
+
+        [Fact]
+        public async Task Atualizar_TrocaDeFornecedor_NotificaSemGravar()
+        {
+            var fornecedor1 = Guid.NewGuid();
+            var existente = CriarProduto(fornecedor1, "ABC-01");
+            var repositorio = new ProdutoRepositoryFalso();
+            repositorio.Produtos.Add(existente);
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            var alterado = CriarProduto(Guid.NewGuid(), "ABC-01");
+            alterado.Id = existente.Id;
+            await servico.Atualizar(alterado);
+
+            Assert.Equal("O fornecedor de um produto existente não pode ser alterado", Assert.Single(notificador.ObterNotificacoes()).Mensagem);
+            Assert.Equal(0, repositorio.TotalGravacoes);
+            Assert.Equal(fornecedor1, Assert.Single(repositorio.Produtos).FornecedorId);
+        }
+
+        [Fact]
+        public async Task Atualizar_ViolacaoDoIndiceNaGravacaoConcorrente_NotificaDuplicidadeSemLancarExcecao()
+        {
+            var fornecedorId = Guid.NewGuid();
+            var existente = CriarProduto(fornecedorId, "ABC-01");
+            var repositorio = new ProdutoRepositoryFalso { ExcecaoAoGravar = new ProdutoSkuDuplicadoException() };
+            repositorio.Produtos.Add(existente);
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            var alterado = CriarProduto(fornecedorId, "ABC-01");
+            alterado.Id = existente.Id;
+            await servico.Atualizar(alterado);
+
+            Assert.Equal(MensagemSkuDuplicado, Assert.Single(notificador.ObterNotificacoes()).Mensagem);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("   ")]
+        public async Task Atualizar_SkuAusenteOuSoComEspacos_NotificaSkuObrigatorioSemGravar(string sku)
+        {
+            var fornecedorId = Guid.NewGuid();
+            var existente = CriarProduto(fornecedorId, "ABC-01");
+            var repositorio = new ProdutoRepositoryFalso();
+            repositorio.Produtos.Add(existente);
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            var alterado = CriarProduto(fornecedorId, sku);
+            alterado.Id = existente.Id;
+            await servico.Atualizar(alterado);
+
+            Assert.Equal("O campo Sku precisa ser fornecido", Assert.Single(notificador.ObterNotificacoes()).Mensagem);
+            Assert.Equal(0, repositorio.TotalGravacoes);
+            Assert.Equal("ABC-01", Assert.Single(repositorio.Produtos).Sku);
+        }
+
+        [Fact]
+        public async Task Atualizar_SkuCom51CaracteresAposNormalizacao_NotificaSemGravar()
+        {
+            var fornecedorId = Guid.NewGuid();
+            var existente = CriarProduto(fornecedorId, "ABC-01");
+            var repositorio = new ProdutoRepositoryFalso();
+            repositorio.Produtos.Add(existente);
+            var notificador = new Notificador();
+            var servico = new ProdutoService(repositorio, notificador);
+
+            var alterado = CriarProduto(fornecedorId, new string('A', 51));
+            alterado.Id = existente.Id;
+            await servico.Atualizar(alterado);
+
+            Assert.True(notificador.TemNotificacao());
+            Assert.Equal(0, repositorio.TotalGravacoes);
+            Assert.Equal("ABC-01", Assert.Single(repositorio.Produtos).Sku);
+        }
+
+        private const string MensagemSkuDuplicado = "Já existe um produto com este SKU para o fornecedor";
+
+        private static Produto CriarProduto(Guid fornecedorId, string sku, string nome = "Cafe Expresso")
+        {
+            return new Produto
+            {
+                FornecedorId = fornecedorId,
+                Nome = nome,
+                Descricao = "Cafe expresso torrado",
+                Valor = 10m,
+                Sku = sku
+            };
+        }
+
         private class ProdutoRepositoryFalso : IProdutoRepository
         {
+            public List<Produto> Produtos { get; } = new List<Produto>();
+            public int TotalGravacoes { get; private set; }
+            public Exception ExcecaoAoGravar { get; set; }
+
             public IEnumerable<Produto> Resultado { get; set; } = Enumerable.Empty<Produto>();
             public int QuantidadeConsultas { get; private set; }
             public string UltimoTermo { get; private set; }
@@ -282,10 +540,37 @@ namespace DevIO.Business.Tests.Services
             public Task<IEnumerable<Produto>> ObterProdutosPorFornecedor(Guid fornecedorId) => throw new NotImplementedException();
             public Task<IEnumerable<Produto>> ObterProdutosFornecedores() => throw new NotImplementedException();
             public Task<Produto> ObterProdutoFornecedor(Guid id) => throw new NotImplementedException();
-            public Task Adicionar(Produto entity) => throw new NotImplementedException();
+            public Task<bool> ExisteSkuNoFornecedor(Guid fornecedorId, string sku, Guid? produtoIdIgnorado, CancellationToken cancellationToken)
+            {
+                var existe = Produtos.Any(p => p.FornecedorId == fornecedorId && p.Sku == sku && p.Id != produtoIdIgnorado);
+                return Task.FromResult(existe);
+            }
+
+            public Task<Guid?> ObterFornecedorIdDoProduto(Guid id, CancellationToken cancellationToken)
+            {
+                var produto = Produtos.FirstOrDefault(p => p.Id == id);
+                return Task.FromResult<Guid?>(produto?.FornecedorId);
+            }
+
+            public Task Adicionar(Produto entity)
+            {
+                TotalGravacoes++;
+                if (ExcecaoAoGravar != null) return Task.FromException(ExcecaoAoGravar);
+                Produtos.Add(entity);
+                return Task.CompletedTask;
+            }
+
+            public Task Atualizar(Produto entity)
+            {
+                TotalGravacoes++;
+                if (ExcecaoAoGravar != null) return Task.FromException(ExcecaoAoGravar);
+                var indice = Produtos.FindIndex(p => p.Id == entity.Id);
+                if (indice >= 0) Produtos[indice] = entity;
+                return Task.CompletedTask;
+            }
+
             public Task<Produto> ObterPorId(Guid id) => throw new NotImplementedException();
             public Task<List<Produto>> ObterTodos() => throw new NotImplementedException();
-            public Task Atualizar(Produto entity) => throw new NotImplementedException();
             public Task Remover(Guid id) => throw new NotImplementedException();
             public Task<IEnumerable<Produto>> Buscar(System.Linq.Expressions.Expression<Func<Produto, bool>> predicate) => throw new NotImplementedException();
             public Task<int> SaveChanges() => throw new NotImplementedException();

@@ -15,6 +15,25 @@ API completa na versão .NET 10.
 
 ## Endpoints de produtos
 
+### Campo `sku` dos produtos
+
+- Todo produto tem `sku` obrigatório. Mudança de contrato: `POST /api/produtos` passa a exigir `sku`, e `GET /api/produtos` e `GET /api/produtos/{id}` passam a retornar o campo `sku`.
+- Normalização antes de validar e gravar: remove espaços no início e no fim, reduz sequências de espaços internos a um único espaço e converte para maiúsculas (cultura invariante). Apenas o caractere espaço é tratado como espaço. O valor retornado é sempre o normalizado.
+- Limite: até 50 caracteres após a normalização.
+- Unicidade: dentro de cada fornecedor, dois produtos não podem ter o mesmo `sku` (comparado após a normalização). Fornecedores diferentes podem usar o mesmo `sku`.
+- Ao cadastrar um produto com `sku` já usado pelo mesmo fornecedor, a resposta é `400` com a mensagem `Já existe um produto com este SKU para o fornecedor`.
+- Produtos existentes receberam, na migration `AdicionarSkuProduto`, o próprio `Id` em maiúsculas como `sku`. Por isso, um novo cadastro do mesmo fornecedor com esse texto é rejeitado como duplicado.
+- O `fornecedorId` de um produto existente não pode ser alterado na atualização (a atualização por endpoint HTTP ainda não existe).
+
+Exemplo de `POST /api/produtos` com erro de duplicidade:
+
+```json
+{
+  "success": false,
+  "errors": [ "Já existe um produto com este SKU para o fornecedor" ]
+}
+```
+
 ### Buscar produtos por nome
 
 `GET /api/produtos/buscar?nome={texto}`
